@@ -1,0 +1,15 @@
+[package]
+name = "disk-core"
+description = "Domain model, scan engine, and queries for disktool"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+rayon.workspace = true
+bitflags.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

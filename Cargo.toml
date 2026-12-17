@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/disk-core",
+    "crates/disk-platform",
+    "crates/disk-report",
+    "crates/disk-cli",
+    "xtask",
+    "apps/desktop/src-tauri",
+]
+default-members = [
+    "crates/disk-core",
+    "crates/disk-platform",
+    "crates/disk-report",
+    "crates/disk-cli",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.80"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rayon = "1"
+bitflags = { version = "2", features = ["serde"] }
+csv = "1"
+clap = { version = "4", features = ["derive"] }
+disk-core = { path = "crates/disk-core" }
+disk-platform = { path = "crates/disk-platform" }
+disk-report = { path = "crates/disk-report" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

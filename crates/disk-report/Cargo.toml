@@ -1,0 +1,13 @@
+[package]
+name = "disk-report"
+description = "JSON and CSV export for disktool scan results (schema v1)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+disk-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+csv.workspace = true
