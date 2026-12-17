@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust:
+    name: rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+
+      - name: test (headless crates)
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo test --workspace --exclude disktool-app
+
+      - name: clippy (headless crates)
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo clippy --workspace --exclude disktool-app --all-targets -- -D warnings
+
+      - uses: actions/setup-node@v4
+        if: matrix.os == 'windows-latest'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: build frontend
+        if: matrix.os == 'windows-latest'
+        working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run build
+
+      - name: test (whole workspace)
+        if: matrix.os == 'windows-latest'
+        run: cargo test --workspace
+
+      - name: clippy (whole workspace)
+        if: matrix.os == 'windows-latest'
+        run: cargo clippy --workspace --all-targets -- -D warnings
