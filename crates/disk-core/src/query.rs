@@ -98,6 +98,23 @@ impl ScanResult {
         )
     }
 
+    /// Largest direct children of `id` by size (aggregated size for folders, own size for
+    /// files), largest first. Used to build treemaps without shipping every child.
+    pub fn top_children(&self, id: EntryId, n: usize) -> Vec<EntryId> {
+        let mut items: Vec<(EntryId, u64)> = Vec::new();
+        let mut cur = self.entries[id as usize].first_child;
+        while let Some(child) = cur {
+            let entry = &self.entries[child as usize];
+            let size = match entry.kind {
+                EntryKind::Dir => self.subtree_size_of(child),
+                EntryKind::File => entry.logical_size,
+            };
+            items.push((child, size));
+            cur = entry.next_sibling;
+        }
+        top_n(n, items.into_iter())
+    }
+
     /// Largest directories by aggregated size, excluding the scan root itself.
     pub fn top_dirs(&self, n: usize) -> Vec<EntryId> {
         top_n(

@@ -120,6 +120,39 @@ fn top_files_orders_by_size_and_respects_n() {
 }
 
 #[test]
+fn top_children_ranks_direct_children_by_size() {
+    let (_tmp, res) = fixture_scan();
+    let names = |ids: Vec<EntryId>| -> Vec<String> {
+        ids.into_iter()
+            .map(|id| res.entry(id).name.to_string())
+            .collect()
+    };
+
+    // Root children: alpha (dir, 1124), café (dir, 16), zebra.txt (5), beta/gamma/UPPER.TXT (0).
+    assert_eq!(names(res.top_children(res.root, 2)), vec!["alpha", "café"]);
+    assert_eq!(
+        names(res.top_children(res.root, 10)),
+        vec!["alpha", "café", "zebra.txt", "beta", "gamma", "UPPER.TXT"]
+    );
+    assert_eq!(names(res.top_children(res.root, 0)), Vec::<String>::new());
+
+    let alpha = child_by_name(&res, res.root, "alpha");
+    assert_eq!(
+        names(res.top_children(alpha, 5)),
+        vec!["nested", "file1.txt"]
+    );
+
+    let nested = child_by_name(&res, alpha, "nested");
+    assert_eq!(names(res.top_children(nested, 5)), vec!["deep.bin"]);
+
+    let beta = child_by_name(&res, res.root, "beta");
+    assert_eq!(names(res.top_children(beta, 5)), vec!["empty"]);
+
+    let gamma = child_by_name(&res, res.root, "gamma");
+    assert!(res.top_children(gamma, 5).is_empty());
+}
+
+#[test]
 fn top_dirs_excludes_root_and_orders_by_subtree_size() {
     let (_tmp, res) = fixture_scan();
     let names = |ids: Vec<EntryId>| -> Vec<String> {
