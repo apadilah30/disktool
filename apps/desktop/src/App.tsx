@@ -12,9 +12,11 @@ import {
   usedPercent,
 } from './format';
 import { Treemap } from './components/Treemap';
+import { CleanupPanel } from './components/CleanupPanel';
 
 type Phase = 'pick' | 'scanning' | 'results';
 type TopTab = 'dirs' | 'files';
+type ViewTab = 'map' | 'clean';
 
 interface Toast {
   kind: 'info' | 'error';
@@ -45,6 +47,7 @@ export default function App() {
   const [topDirs, setTopDirs] = useState<ChildInfo[]>([]);
   const [topFiles, setTopFiles] = useState<ChildInfo[]>([]);
   const [topTab, setTopTab] = useState<TopTab>('dirs');
+  const [view, setView] = useState<ViewTab>('map');
   const [selected, setSelected] = useState<{ item: ChildInfo; path: string } | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [busy, setBusy] = useState(false);
@@ -132,6 +135,7 @@ export default function App() {
       if (!target || busy) return;
       setBusy(true);
       setPhase('scanning');
+      setView('map');
       setScanRoot(target);
       setProgress({ files: 0, dirs: 0, bytes: 0, errors: 0 });
       setSummary(null);
@@ -428,6 +432,31 @@ export default function App() {
             </div>
           )}
 
+          <div className="view-switch" role="tablist" aria-label="Tampilan hasil">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'map'}
+              className={view === 'map' ? 'active' : ''}
+              onClick={() => setView('map')}
+            >
+              Peta ruang
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === 'clean'}
+              className={view === 'clean' ? 'active' : ''}
+              onClick={() => setView('clean')}
+            >
+              Pembersihan
+            </button>
+          </div>
+
+          {view === 'clean' ? (
+            <CleanupPanel rootPath={summary.rootPath} onToast={showToast} />
+          ) : (
+            <>
           <div className="workspace">
             <div className="main-col">
               <nav className="crumbs" aria-label="Lokasi folder">
@@ -546,6 +575,8 @@ export default function App() {
                 Tampilkan di Explorer
               </button>
             </section>
+          )}
+            </>
           )}
         </main>
       )}

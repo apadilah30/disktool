@@ -2,12 +2,18 @@
 //! `disk-platform`, and `disk-report`. Nothing here ships the whole entry arena to the
 //! frontend; the UI asks for small pages (`get_treemap`, `get_top`, `get_breadcrumb`).
 
+use std::collections::HashSet;
 use std::io::{BufWriter, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use disk_clean::{
+    apply_items, build_plan, default_journal_path, now_unix, restore_items, ApplyOptions,
+    ApplyReport, BatchView, CleanupItem, CleanupPlan, DupesOptions, DupesReport, Journal,
+    RestoreReport, RuleSet, RuleSummary,
+};
 use disk_core::{
     scan, EntryAttrs, EntryFlags, EntryId, EntryKind, PathCache, Progress, ScanOptions, ScanResult,
     VolumeInfo,
@@ -24,6 +30,8 @@ struct AppState {
     cancel: Mutex<Option<Arc<AtomicBool>>>,
     running: Mutex<bool>,
     path_cache: Mutex<PathCache>,
+    /// Serializes cleanup apply/restore so two batches never interleave moves or journal writes.
+    cleanup_lock: Mutex<()>,
 }
 
 impl Default for AppState {
@@ -33,6 +41,7 @@ impl Default for AppState {
             cancel: Mutex::new(None),
             running: Mutex::new(false),
             path_cache: Mutex::new(PathCache::new(8192)),
+            cleanup_lock: Mutex::new(()),
         }
     }
 }
@@ -415,6 +424,145 @@ fn export_json(state: State<'_, AppState>, path: String) -> Result<String, Strin
     Ok(path)
 }
 
+// ---------- Phase 2: cleanup, history/restore, duplicates ----------
+
+/// Existence check used to drop stale plan entries after items have been cleaned. Uses the
+/// Windows extended-length prefix so long paths are checked correctly.
+fn cleanup_path_exists(path: &str) -> bool {
+    #[cfg(windows)]
+    let check = {
+        let s = path.replace('/', "\\");
+        if s.starts_with(r"\\?\") || s.starts_with(r"\\.\") {
+            s
+        } else if let Some(rest) = s.strip_prefix(r"\\") {
+            format!(r"\\?\UNC\{rest}")
+        } else {
+            format!(r"\\?\{s}")
+        }
+    };
+    #[cfg(not(windows))]
+    let check = path.to_string();
+    std::fs::symlink_metadata(check).is_ok()
+}
+
+fn rebuild_plan_totals(plan: &mut CleanupPlan) {
+    plan.total_items = plan.items.len();
+    plan.total_bytes = plan.items.iter().map(|i| i.size).sum();
+    plan.total_files = plan.items.iter().map(|i| i.file_count).sum();
+    let mut summary: Vec<RuleSummary> = Vec::new();
+    for item in &plan.items {
+        match summary.last_mut() {
+            Some(last) if last.rule_id == item.rule_id => {
+                last.items += 1;
+                last.bytes += item.size;
+            }
+            _ => summary.push(RuleSummary {
+                rule_id: item.rule_id.clone(),
+                rule_name: item.rule_name.clone(),
+                items: 1,
+                bytes: item.size,
+            }),
+        }
+    }
+    plan.summary = summary;
+}
+
+/// Dry-run plan for the current scan with built-in rules. Entries that no longer exist on
+/// disk (already cleaned or removed elsewhere) are dropped so the UI never offers ghosts.
+fn current_cleanup_plan(scan: &ScanResult) -> CleanupPlan {
+    let now = now_unix();
+    let mut plan = build_plan(scan, &RuleSet::builtin(), now);
+    plan.items.retain(|item| cleanup_path_exists(&item.path));
+    rebuild_plan_totals(&mut plan);
+    plan.generated_at_unix = now;
+    plan
+}
+
+#[tauri::command(async)]
+fn get_cleanup_plan(state: State<'_, AppState>) -> Result<CleanupPlan, String> {
+    let scan = state.current()?;
+    Ok(current_cleanup_plan(&scan))
+}
+
+/// Moves the selected entries (by scan entry id) to the Recycle Bin. Only entries that are
+/// part of the freshly computed plan are eligible, so a stale or forged id cannot move
+/// anything the rules do not currently propose.
+#[tauri::command(async)]
+fn apply_cleanup(
+    state: State<'_, AppState>,
+    entry_ids: Vec<EntryId>,
+) -> Result<ApplyReport, String> {
+    let _guard = state
+        .cleanup_lock
+        .lock()
+        .map_err(|_| "state tidak tersedia".to_string())?;
+    if entry_ids.is_empty() {
+        return Err("Tidak ada item yang dipilih untuk dibersihkan".into());
+    }
+    let scan = state.current()?;
+    let plan = build_plan(&scan, &RuleSet::builtin(), now_unix());
+    let selected: HashSet<EntryId> = entry_ids.into_iter().collect();
+    let items: Vec<CleanupItem> = plan
+        .items
+        .iter()
+        .filter(|item| selected.contains(&item.entry_id))
+        .cloned()
+        .collect();
+    if items.is_empty() {
+        return Err("Item yang dipilih sudah tidak ada atau tidak lagi memenuhi aturan".into());
+    }
+    let sink = disk_platform::default_trash_sink();
+    let journal = Journal::new(default_journal_path());
+    apply_items(
+        &plan,
+        &items,
+        sink.as_ref(),
+        &journal,
+        &ApplyOptions::default(),
+    )
+}
+
+#[tauri::command(async)]
+fn get_journal_batches() -> Result<Vec<BatchView>, String> {
+    let batches = Journal::new(default_journal_path()).batches_newest_first()?;
+    Ok(batches.into_iter().take(30).collect())
+}
+
+#[tauri::command(async)]
+fn restore_batch(
+    state: State<'_, AppState>,
+    batch_id: String,
+    item_ids: Option<Vec<u32>>,
+) -> Result<RestoreReport, String> {
+    let _guard = state
+        .cleanup_lock
+        .lock()
+        .map_err(|_| "state tidak tersedia".to_string())?;
+    let sink = disk_platform::default_trash_sink();
+    restore_items(
+        &default_journal_path(),
+        Some(&batch_id),
+        item_ids.as_deref(),
+        sink.as_ref(),
+        now_unix(),
+    )
+}
+
+#[tauri::command(async)]
+fn find_duplicates(
+    state: State<'_, AppState>,
+    min_size: u64,
+    top: usize,
+) -> Result<DupesReport, String> {
+    let scan = state.current()?;
+    let opts = DupesOptions {
+        min_size,
+        max_groups: Some(top.clamp(1, 100)),
+        ..DupesOptions::default()
+    };
+    Ok(disk_clean::find_duplicates(&scan, &opts))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -432,7 +580,12 @@ pub fn run() {
             get_path,
             reveal_in_explorer,
             export_csv,
-            export_json
+            export_json,
+            get_cleanup_plan,
+            apply_cleanup,
+            get_journal_batches,
+            restore_batch,
+            find_duplicates
         ])
         .run(tauri::generate_context!())
         .expect("error while running disktool");
