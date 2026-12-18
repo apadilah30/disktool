@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Laporan keamanan (privat)
+    url: https://github.com/apadilah30/disktool/security/advisories/new
+    about: Jangan buka issue publik untuk kerentanan. Laporkan lewat GitHub Security Advisories.
+  - name: Dokumentasi & cara pakai
+    url: https://github.com/apadilah30/disktool#readme
+    about: Baca README, CONTRIBUTING.md, dan docs/BRANDING.md sebelum bertanya.

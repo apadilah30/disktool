@@ -63,6 +63,8 @@ fn golden_snapshot() {
         std::fs::write(&snapshot_path, format!("{actual}\n")).unwrap();
     }
     let expected = std::fs::read_to_string(&snapshot_path).expect("read snapshot");
+    // Keep the comparison independent of git's line-ending checkout on Windows.
+    let expected = expected.replace("\r\n", "\n");
     assert_eq!(
         actual.trim_end(),
         expected.trim_end(),

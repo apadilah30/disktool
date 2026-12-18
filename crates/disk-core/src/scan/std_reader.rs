@@ -22,14 +22,25 @@ impl DirReader for StdDirReader {
             let entry = item.map_err(io_err)?;
             let md = entry.metadata().map_err(io_err)?;
             let ft = md.file_type();
-            let (attrs, flags) = map_attrs(&md, ft_is_symlink(&ft));
+            let is_symlink = ft_is_symlink(&ft);
+            let (attrs, flags) = map_attrs(&md, is_symlink);
 
-            let kind = if ft.is_dir() && !ft_is_symlink(&ft) {
+            // A symlink to a folder is still reported as a directory (like Win32 does for
+            // directory reparse points) but never descended into, and its own size is 0.
+            let points_to_dir = is_symlink
+                && fs::metadata(entry.path())
+                    .map(|target| target.is_dir())
+                    .unwrap_or(false);
+            let kind = if (ft.is_dir() && !is_symlink) || points_to_dir {
                 EntryKind::Dir
             } else {
                 EntryKind::File
             };
-            let logical_size = if kind == EntryKind::File { md.len() } else { 0 };
+            let logical_size = if kind == EntryKind::File && !is_symlink {
+                md.len()
+            } else {
+                0
+            };
 
             out.push(DirEntryInfo {
                 name: entry.file_name().to_string_lossy().into_owned().into(),

@@ -2,6 +2,14 @@
   "name": "disktool-desktop",
   "private": true,
   "version": "0.1.0",
+  "description": "DiskTool — pemindai dan pembersih ruang disk yang cepat, lokal, dan offline untuk Windows.",
+  "license": "MIT",
+  "author": "DiskTool contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/apadilah30/disktool.git"
+  },
+  "homepage": "https://github.com/apadilah30/disktool#readme",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" role="img" aria-label="DiskTool — pemindai dan pembersih ruang disk">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111f3a"/>
+      <stop offset="0.55" stop-color="#0b1425"/>
+      <stop offset="1" stop-color="#080e1a"/>
+    </linearGradient>
+    <linearGradient id="used" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="0.5" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#06b6d4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.1" cy="0.05" r="0.75">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.18"/>
+      <stop offset="0.6" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="6" y="6" width="1268" height="348" rx="28" fill="url(#bg)"/>
+  <rect x="6" y="6" width="1268" height="348" rx="28" fill="url(#glow)"/>
+  <rect x="7.5" y="7.5" width="1265" height="345" rx="26.5" fill="none" stroke="#22375c" stroke-width="3"/>
+
+  <!-- decorative treemap on the right -->
+  <g>
+    <rect x="1020" y="46" width="112" height="118" rx="14" fill="#22d3ee" opacity="0.15"/>
+    <rect x="1144" y="46" width="76" height="118" rx="14" fill="#38bdf8" opacity="0.10"/>
+    <rect x="1020" y="176" width="112" height="64" rx="12" fill="#22d3ee" opacity="0.20"/>
+    <rect x="1020" y="250" width="112" height="64" rx="12" fill="#38bdf8" opacity="0.10"/>
+    <rect x="1144" y="176" width="76" height="64" rx="12" fill="#22d3ee" opacity="0.12"/>
+    <rect x="1144" y="250" width="76" height="64" rx="12" fill="#0ea5e9" opacity="0.18"/>
+  </g>
+
+  <!-- icon tile -->
+  <rect x="76" y="82" width="196" height="196" rx="46" fill="#0d1930" stroke="#2b456f" stroke-width="2.5"/>
+  <g transform="translate(78,84) scale(0.375)">
+    <circle cx="256" cy="256" r="198" fill="none" stroke="#22d3ee" stroke-width="18"/>
+    <circle cx="256" cy="256" r="158" fill="#1b2f55"/>
+    <path d="M256 256 L256 98 A158 158 0 1 1 119.17 335 Z" fill="url(#used)"/>
+    <circle cx="256" cy="256" r="74" fill="#0b1220" stroke="#22375c" stroke-width="3"/>
+    <circle cx="256" cy="256" r="22" fill="#67e8f9"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="316" y="172" font-family="'Segoe UI', Inter, system-ui, -apple-system, Arial, sans-serif" font-size="104" font-weight="800" letter-spacing="-2" fill="#f1f5f9">DiskTool</text>
+  <text x="320" y="218" font-family="'Segoe UI', Inter, system-ui, -apple-system, Arial, sans-serif" font-size="27" font-weight="500" fill="#94a3b8">Pemindai &amp; pembersih ruang disk — cepat, lokal, offline.</text>
+
+  <!-- chips -->
+  <g font-family="'Segoe UI', Inter, system-ui, -apple-system, Arial, sans-serif" font-size="18" font-weight="600" fill="#a5f3fc">
+    <rect x="320" y="252" width="176" height="42" rx="12" fill="#22d3ee" fill-opacity="0.10" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="1.5"/>
+    <text x="336" y="279">Tanpa telemetri</text>
+    <rect x="508" y="252" width="208" height="42" rx="12" fill="#22d3ee" fill-opacity="0.10" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="1.5"/>
+    <text x="524" y="279">Recycle Bin + undo</text>
+    <rect x="728" y="252" width="176" height="42" rx="12" fill="#22d3ee" fill-opacity="0.10" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="1.5"/>
+    <text x="744" y="279">BLAKE3 duplikat</text>
+  </g>
+</svg>

@@ -131,7 +131,11 @@ pub fn scan(
                 break;
             }
             match res {
-                Ok(children) => {
+                Ok(mut children) => {
+                    // The underlying reader's order is filesystem-dependent (NTFS returns
+                    // names sorted, ext4 does not). Sorting here keeps entry ids, sibling
+                    // order, and exported reports identical across platforms and runs.
+                    children.sort_by_cached_key(|c| (c.name.to_lowercase(), c.name.clone()));
                     for info in children {
                         if entries.len() >= EntryId::MAX as usize {
                             overflow = true;

@@ -1,0 +1,72 @@
+name: Laporan bug
+description: Laporkan perilaku yang salah, crash, atau hasil yang tidak akurat.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah melapor! Jangan menempel data pribadi, path sensitif, atau token.
+        Untuk masalah keamanan, ikuti [SECURITY.md](../SECURITY.md) — jangan buka issue publik.
+  - type: input
+    id: version
+    attributes:
+      label: Versi DiskTool
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Versi Windows
+      placeholder: "Windows 11 23H2"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI — scan / volumes / bench / ekspor
+        - CLI — clean / log / restore
+        - CLI — dupes / large / old
+        - Desktop — peta ruang
+        - Desktop — pembersihan & riwayat
+        - Desktop — duplikat
+        - Branding / dokumentasi
+        - Lainnya
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah reproduksi
+      placeholder: |
+        1. Jalankan `disktool ...` atau buka panel ...
+        2. ...
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Hasil yang diharapkan
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Hasil aktual
+      description: Sertakan pesan error atau potongan output yang relevan.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pemeriksaan
+      options:
+        - label: Saya sudah mencari issue serupa.
+          required: true
+        - label: Laporan ini tidak berisi data pribadi, token, atau detail kerentanan.
+          required: true

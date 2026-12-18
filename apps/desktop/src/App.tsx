@@ -23,12 +23,15 @@ interface Toast {
   text: string;
 }
 
+/** Brand mark: disk platter with the used portion filled (see assets/branding/logo-mark.svg). */
 function DiskMark() {
   return (
     <svg className="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="21" fill="#0f1b30" stroke="#22d3ee" strokeWidth="2.5" />
-      <path d="M24 24 L24 5 A19 19 0 1 1 8.6 33.8 Z" fill="#22d3ee" opacity="0.9" />
-      <circle cx="24" cy="24" r="6" fill="#0b1220" stroke="#22d3ee" strokeWidth="2" />
+      <circle cx="24" cy="24" r="18.6" fill="none" stroke="#22d3ee" strokeWidth="2.2" />
+      <circle cx="24" cy="24" r="14.8" fill="#1b2f55" />
+      <path d="M24 24 L24 9.2 A14.8 14.8 0 1 1 11.18 31.4 Z" fill="#22d3ee" />
+      <circle cx="24" cy="24" r="6.9" fill="#0b1220" stroke="#22375c" strokeWidth="0.8" />
+      <circle cx="24" cy="24" r="2.3" fill="#67e8f9" />
     </svg>
   );
 }
@@ -240,7 +243,7 @@ export default function App() {
           <DiskMark />
           <div>
             <h1>DiskTool</h1>
-            <p>Pemindai ruang disk · lokal &amp; offline</p>
+            <p>Pemindai &amp; pembersih ruang disk · lokal &amp; offline</p>
           </div>
         </div>
         <div className="actions">

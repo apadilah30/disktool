@@ -1,0 +1,45 @@
+name: Usulan fitur
+description: Usulkan fitur baru atau perbaikan pengalaman pengguna.
+title: "[Fitur]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah yang ingin diselesaikan
+      description: Ceritakan situasi nyata yang membuat fitur ini dibutuhkan.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Usulan solusi
+      description: Bagaimana menurutmu fitur ini seharusnya bekerja?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatif yang sudah dipertimbangkan
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI
+        - Desktop
+        - Aturan pembersihan
+        - Duplikat & insight
+        - Branding / dokumentasi
+        - Lainnya
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Prinsip keselamatan
+      options:
+        - label: >
+            Usulan ini menghormati model keamanan DiskTool (tidak menghapus permanen, lewat
+            Recycle Bin, tanpa telemetri, reparse point/placeholder cloud dilewati).
+          required: true

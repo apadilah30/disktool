@@ -1,6 +1,42 @@
-/target
-**/node_modules
-apps/desktop/dist
-apps/desktop/src-tauri/gen
+# Build output
+target/
+**/node_modules/
+apps/desktop/dist/
+apps/desktop/src-tauri/gen/
+*.tsbuildinfo
+*.pdb
+
+# Logs and local runs
 *.log
+journal.jsonl
+
+# Environment files and secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+secrets/
+credentials*.json
+
+# Package manager artifacts (npm + package-lock.json is canonical here)
+pnpm-lock.yaml
+pnpm-workspace.yaml
+.yarn/
+
+# Editors and OS junk
+.vscode/
+.idea/
+*.swp
+*.swo
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# Local scratch
+*.local
+/tmp/

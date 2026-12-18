@@ -28,6 +28,14 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "DiskTool contributors",
+    "homepage": "https://github.com/apadilah30/disktool",
+    "copyright": "Copyright © 2026 DiskTool contributors",
+    "license": "MIT",
+    "licenseFile": "../../../LICENSE",
+    "category": "Utility",
+    "shortDescription": "Pemindai dan pembersih ruang disk yang cepat, lokal, dan offline untuk Windows.",
+    "longDescription": "DiskTool memindai ruang disk dengan cepat, menampilkan treemap interaktif, mengusulkan pembersihan berbasis aturan yang aman lewat Recycle Bin, mencatat jurnal yang bisa di-undo, serta mendeteksi duplikat BLAKE3 dan berkas besar/tua. Tanpa telemetri dan tanpa unggahan berkas.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

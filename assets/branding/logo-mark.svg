@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DiskTool mark">
+  <defs>
+    <linearGradient id="used" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="0.5" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="198" fill="none" stroke="#22d3ee" stroke-width="18"/>
+  <circle cx="256" cy="256" r="158" fill="#1b2f55"/>
+  <path d="M256 256 L256 98 A158 158 0 1 1 119.17 335 Z" fill="url(#used)"/>
+  <circle cx="256" cy="256" r="74" fill="#0b1220" stroke="#22375c" stroke-width="3"/>
+  <circle cx="256" cy="256" r="22" fill="#67e8f9"/>
+</svg>
