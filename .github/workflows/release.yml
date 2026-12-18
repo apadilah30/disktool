@@ -94,5 +94,11 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*
+          # download-artifact keeps each desktop artifact's inner folders (msi/, nsis/),
+          # while the flat CLI archives land directly in artifacts/.
+          files: |
+            artifacts/*.zip
+            artifacts/*.tar.gz
+            artifacts/msi/*.msi
+            artifacts/nsis/*.exe
           generate_release_notes: true
