@@ -5,6 +5,7 @@ members = [
     "crates/disk-platform",
     "crates/disk-report",
     "crates/disk-cli",
+    "crates/disk-clean",
     "xtask",
     "apps/desktop/src-tauri",
 ]
@@ -12,6 +13,7 @@ default-members = [
     "crates/disk-core",
     "crates/disk-platform",
     "crates/disk-report",
+    "crates/disk-clean",
     "crates/disk-cli",
     "xtask",
 ]
@@ -29,9 +31,12 @@ rayon = "1"
 bitflags = { version = "2", features = ["serde"] }
 csv = "1"
 clap = { version = "4", features = ["derive"] }
+blake3 = "1"
+filetime = "0.2"
 disk-core = { path = "crates/disk-core" }
 disk-platform = { path = "crates/disk-platform" }
 disk-report = { path = "crates/disk-report" }
+disk-clean = { path = "crates/disk-clean" }
 
 [profile.release]
 lto = "thin"

@@ -1,0 +1,17 @@
+[package]
+name = "disk-clean"
+description = "Cleanup rule engine, dry-run plans, audit journal, restore, and duplicate detection for disktool"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+disk-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+blake3.workspace = true
+rayon.workspace = true
+
+[dev-dependencies]
+filetime.workspace = true

@@ -11,6 +11,8 @@ use disk_core::{scan, DirReader, PathCache, Progress, ScanOptions, ScanResult, S
 use disk_platform::{volume_for_path, FastDirReader};
 use disk_report::{to_csv, write_json};
 
+mod clean;
+
 #[derive(Parser)]
 #[command(
     name = "disktool",
@@ -30,6 +32,14 @@ enum Commands {
     Scan(ScanArgs),
     /// Compare the platform-fast reader against the portable std reader
     Bench(BenchArgs),
+    /// Cleanup: rules, dry-run plan, apply to Recycle Bin, history log, restore
+    Clean(clean::CleanArgs),
+    /// Find duplicate files by content (BLAKE3)
+    Dupes(clean::DupesArgs),
+    /// List the largest files under a root
+    Large(clean::LargeArgs),
+    /// List old files under a root
+    Old(clean::OldArgs),
 }
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
@@ -92,10 +102,14 @@ fn run(cli: Cli) -> Result<(), String> {
         }
         Commands::Scan(args) => run_scan(args),
         Commands::Bench(args) => run_bench(args),
+        Commands::Clean(args) => clean::run(args),
+        Commands::Dupes(args) => clean::run_dupes(args),
+        Commands::Large(args) => clean::run_large(args),
+        Commands::Old(args) => clean::run_old(args),
     }
 }
 
-fn format_bytes(bytes: u64) -> String {
+pub(crate) fn format_bytes(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
     let mut value = bytes as f64;
     let mut unit = 0;
@@ -147,13 +161,15 @@ fn print_volumes() {
     }
 }
 
-fn run_scan(args: ScanArgs) -> Result<(), String> {
-    let reader: &dyn DirReader = match args.reader {
-        ReaderKind::Fast => &FastDirReader,
-        ReaderKind::Std => &StdDirReader,
-    };
+/// Scans `root` with a live progress line on stderr (only when stderr is a terminal) and
+/// fills in volume info. Shared by every command that needs a full scan.
+pub(crate) fn scan_tree(
+    root: &Path,
+    reader: &dyn DirReader,
+    threads: Option<usize>,
+) -> Result<ScanResult, String> {
     let options = ScanOptions {
-        threads: args.threads,
+        threads,
         ..Default::default()
     };
 
@@ -177,7 +193,7 @@ fn run_scan(args: ScanArgs) -> Result<(), String> {
 
     let cancel = AtomicBool::new(false);
     let mut result = scan(
-        &args.root,
+        root,
         reader,
         &options,
         &cancel,
@@ -197,10 +213,19 @@ fn run_scan(args: ScanArgs) -> Result<(), String> {
             .first()
             .map(|e| e.message.clone())
             .unwrap_or_else(|| "unknown error".into());
-        return Err(format!("cannot scan {}: {reason}", args.root.display()));
+        return Err(format!("cannot scan {}: {reason}", root.display()));
     }
 
-    result.volume = volume_for_path(&args.root);
+    result.volume = volume_for_path(root);
+    Ok(result)
+}
+
+fn run_scan(args: ScanArgs) -> Result<(), String> {
+    let reader: &dyn DirReader = match args.reader {
+        ReaderKind::Fast => &FastDirReader,
+        ReaderKind::Std => &StdDirReader,
+    };
+    let result = scan_tree(&args.root, reader, args.threads)?;
     print_report(&result, args.top);
 
     if let Some(path) = &args.json {
@@ -285,7 +310,7 @@ fn print_report(result: &ScanResult, top: usize) {
     }
 }
 
-fn group_digits(n: u64) -> String {
+pub(crate) fn group_digits(n: u64) -> String {
     let s = n.to_string();
     let mut out = String::with_capacity(s.len() + s.len() / 3);
     for (i, ch) in s.chars().enumerate() {

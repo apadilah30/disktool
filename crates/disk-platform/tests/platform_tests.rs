@@ -137,6 +137,129 @@ fn fast_reader_works_beyond_max_path() {
 }
 
 #[test]
+fn recycle_bin_moves_a_file_and_its_metadata_then_restores_it() {
+    use disk_clean::TrashSink;
+    use disk_platform::WindowsRecycleBin;
+
+    let tmp = TempDir::new("recycle-file");
+    let original = tmp.0.join("berkas uji.txt");
+    let content = b"halo recycle bin";
+    fs::write(&original, content).unwrap();
+
+    let sink = WindowsRecycleBin::new();
+    let locator = sink.recycle(&original).expect("recycle file");
+    assert!(!original.exists(), "original must be moved away");
+    assert!(
+        locator.contains("$Recycle.Bin") && locator.contains("$R"),
+        "{locator}"
+    );
+    let locator_path = PathBuf::from(&locator);
+    assert_eq!(fs::read(&locator_path).unwrap(), content);
+    assert!(
+        locator_path.extension().is_some(),
+        "extension should be preserved: {locator}"
+    );
+
+    // $I metadata: version 1, size, FILETIME, then the original path as UTF-16LE NUL-terminated.
+    let name = locator_path
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    let info = locator_path.with_file_name(format!("$I{}", &name[2..]));
+    let raw = fs::read(&info).expect("$I metadata exists");
+    assert_eq!(u64::from_le_bytes(raw[0..8].try_into().unwrap()), 1);
+    assert_eq!(
+        u64::from_le_bytes(raw[8..16].try_into().unwrap()),
+        content.len() as u64
+    );
+    assert!(u64::from_le_bytes(raw[16..24].try_into().unwrap()) > 0);
+    let utf16: Vec<u16> = raw[24..]
+        .chunks_exact(2)
+        .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        .collect();
+    assert_eq!(utf16.last(), Some(&0));
+    let stored_path = String::from_utf16(&utf16[..utf16.len() - 1]).unwrap();
+    assert_eq!(stored_path, original.to_string_lossy());
+
+    // Restoring puts the file back byte-for-byte and removes the $I sidecar.
+    sink.restore(&locator, &original).expect("restore file");
+    assert_eq!(fs::read(&original).unwrap(), content);
+    assert!(!locator_path.exists());
+    assert!(!info.exists());
+    // The test temp dir cleanup removes the restored file.
+}
+
+#[test]
+fn recycle_bin_handles_directories_and_refuses_unsafe_restores() {
+    use disk_clean::TrashSink;
+    use disk_platform::WindowsRecycleBin;
+
+    let tmp = TempDir::new("recycle-dir");
+    let original = tmp.0.join("folder lama");
+    fs::create_dir_all(original.join("nested")).unwrap();
+    fs::write(original.join("nested").join("data.bin"), vec![7u8; 2048]).unwrap();
+
+    let sink = WindowsRecycleBin::new();
+    let locator = sink.recycle(&original).expect("recycle dir");
+    assert!(!original.exists());
+    let locator_path = PathBuf::from(&locator);
+    assert!(locator_path.is_dir());
+    // Directories are stored with no extension appended ($R + 8-char id).
+    let name = locator_path
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(name.len(), 2 + 8, "{name}");
+
+    // Missing item is a clean error.
+    let missing = locator_path.with_file_name("$RZZZZZZZZ");
+    let err = sink
+        .restore(&missing.to_string_lossy(), &original)
+        .unwrap_err();
+    assert!(err.contains("tidak ditemukan"), "{err}");
+
+    // A non-$R locator is rejected outright.
+    let err = sink
+        .restore("C:\\Windows\\notepad.exe", &original)
+        .unwrap_err();
+    assert!(err.contains("tidak valid"), "{err}");
+
+    // Restoring must refuse to overwrite something that reappeared at the original path.
+    fs::write(&original, b"BARU").unwrap();
+    let err = sink.restore(&locator, &original).unwrap_err();
+    assert!(err.contains("tujuan sudah ada"), "{err}");
+    assert!(
+        locator_path.is_dir(),
+        "failed restore must leave the trashed dir in place"
+    );
+    fs::remove_file(&original).unwrap();
+
+    // Parent folders are recreated on restore if they disappeared.
+    sink.restore(&locator, &original).expect("restore dir");
+    assert_eq!(
+        fs::read(original.join("nested").join("data.bin"))
+            .unwrap()
+            .len(),
+        2048
+    );
+    assert!(!locator_path.exists());
+
+    // The default sink is the same Recycle Bin implementation.
+    let original_file = tmp.0.join("default-sink.tmp");
+    fs::write(&original_file, b"x").unwrap();
+    let default = disk_platform::default_trash_sink();
+    let loc = default
+        .recycle(&original_file)
+        .expect("default sink recycle");
+    default
+        .restore(&loc, &original_file)
+        .expect("default sink restore");
+    assert!(original_file.exists());
+}
+
+#[test]
 fn fast_reader_flags_hidden_and_reparse_attributes() {
     let tmp = TempDir::new("attrs");
     fs::write(tmp.0.join("hidden.txt"), b"x").unwrap();
