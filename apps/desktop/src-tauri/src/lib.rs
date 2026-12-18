@@ -451,12 +451,12 @@ fn rebuild_plan_totals(plan: &mut CleanupPlan) {
     plan.total_files = plan.items.iter().map(|i| i.file_count).sum();
     let mut summary: Vec<RuleSummary> = Vec::new();
     for item in &plan.items {
-        match summary.last_mut() {
-            Some(last) if last.rule_id == item.rule_id => {
-                last.items += 1;
-                last.bytes += item.size;
+        match summary.iter_mut().find(|s| s.rule_id == item.rule_id) {
+            Some(entry) => {
+                entry.items += 1;
+                entry.bytes += item.size;
             }
-            _ => summary.push(RuleSummary {
+            None => summary.push(RuleSummary {
                 rule_id: item.rule_id.clone(),
                 rule_name: item.rule_name.clone(),
                 items: 1,
@@ -684,5 +684,66 @@ mod tests {
         assert!(check_id(&scan, 3).is_ok());
         assert!(check_id(&scan, 4).is_err());
         assert!(check_id(&scan, u32::MAX).is_err());
+    }
+
+    #[test]
+    fn cleanup_path_exists_handles_missing_and_present_paths() {
+        let dir = std::env::temp_dir().join(format!("disktool-app-clean-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("old.tmp");
+        std::fs::write(&file, b"x").unwrap();
+        assert!(cleanup_path_exists(&file.to_string_lossy()));
+        assert!(!cleanup_path_exists(
+            &dir.join("nope.tmp").to_string_lossy()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rebuild_plan_totals_regroups_items_by_rule() {
+        let item = |entry_id, rule_id: &str, rule_name: &str, size| CleanupItem {
+            entry_id,
+            path: format!(r"C:\data\{entry_id}"),
+            relative_path: format!("{entry_id}.tmp"),
+            kind: EntryKind::File,
+            rule_id: rule_id.into(),
+            rule_name: rule_name.into(),
+            size,
+            file_count: 1,
+            mtime_unix: 0,
+            hidden: false,
+            system: false,
+        };
+        let stale = |rule_id: &str, rule_name: &str| RuleSummary {
+            rule_id: rule_id.into(),
+            rule_name: rule_name.into(),
+            items: 9,
+            bytes: 9,
+        };
+        let mut plan = CleanupPlan {
+            root_path: r"C:\data".into(),
+            generated_at_unix: 0,
+            total_items: 99,
+            total_bytes: 99,
+            total_files: 99,
+            items: vec![
+                item(0, "a", "Aturan A", 10),
+                item(1, "b", "Aturan B", 20),
+                item(2, "a", "Aturan A", 5),
+            ],
+            summary: vec![stale("a", "Aturan A"), stale("b", "Aturan B")],
+        };
+        rebuild_plan_totals(&mut plan);
+        assert_eq!(plan.total_items, 3);
+        assert_eq!(plan.total_bytes, 35);
+        assert_eq!(plan.total_files, 3);
+        assert_eq!(plan.summary.len(), 2);
+        assert_eq!(plan.summary[0].rule_id, "a");
+        assert_eq!(plan.summary[0].items, 2);
+        assert_eq!(plan.summary[0].bytes, 15);
+        assert_eq!(plan.summary[1].rule_id, "b");
+        assert_eq!(plan.summary[1].items, 1);
+        assert_eq!(plan.summary[1].bytes, 20);
     }
 }
