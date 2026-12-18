@@ -94,7 +94,8 @@ fn csv_has_header_and_is_sorted_by_subtree_size() {
         .iter()
         .find(|r| r.get(0).unwrap().ends_with("a,b report.txt"))
         .expect("row for comma-named file");
-    assert!(quoted.get(0).unwrap().contains(r"docs\a,b report.txt"));
+    let expected = format!("docs{}a,b report.txt", std::path::MAIN_SEPARATOR);
+    assert!(quoted.get(0).unwrap().contains(&expected));
     assert_eq!(quoted.get(2), Some("40"));
     // Raw output must quote the field per RFC 4180 because it contains a comma.
     assert!(csv
